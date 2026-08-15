@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Film, ArrowRight } from "lucide-react";
+import { Film, ArrowRight, Youtube, Link2 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { api, type Project } from "@/lib/api";
-import { analyticsOverview, uploadSchedule } from "@/lib/mock-data";
+import { api, type Project, type YouTubeStatus, type YouTubeAnalytics } from "@/lib/api";
 
 const statusTone: Record<Project["status"], "default" | "success" | "warning" | "brand"> = {
   draft: "default",
@@ -17,12 +16,31 @@ const statusTone: Record<Project["status"], "default" | "success" | "warning" | 
   published: "success",
 };
 
+function formatCount(n: number) {
+  return n.toLocaleString();
+}
+
 export default function DashboardOverview() {
   const [projects, setProjects] = useState<Project[] | null>(null);
+  const [youtube, setYoutube] = useState<YouTubeStatus | null>(null);
+  const [analytics, setAnalytics] = useState<YouTubeAnalytics | null>(null);
+  const [revenueTotal, setRevenueTotal] = useState<number | null>(null);
 
   useEffect(() => {
     api.listProjects().then(setProjects).catch(() => setProjects([]));
+    api.getRevenueSummary().then((s) => setRevenueTotal(s.total)).catch(() => setRevenueTotal(0));
+    api
+      .getYouTubeStatus()
+      .then((status) => {
+        setYoutube(status);
+        if (status.connected) {
+          api.getYouTubeAnalytics().then(setAnalytics).catch(() => setAnalytics(null));
+        }
+      })
+      .catch(() => setYoutube({ connected: false, channel_id: null, channel_title: null, thumbnail_url: null, subscriber_count: null, view_count: null, video_count: null }));
   }, []);
+
+  const connected = youtube?.connected ?? false;
 
   return (
     <div>
@@ -39,10 +57,13 @@ export default function DashboardOverview() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Views (30d)" value={analyticsOverview.views.value} delta={analyticsOverview.views.delta} trend={analyticsOverview.views.trend} />
-        <StatCard label="Subscribers" value={analyticsOverview.subscribers.value} delta={analyticsOverview.subscribers.delta} trend={analyticsOverview.subscribers.trend} />
-        <StatCard label="Watch time (hrs)" value={analyticsOverview.watchTimeHours.value} delta={analyticsOverview.watchTimeHours.delta} trend={analyticsOverview.watchTimeHours.trend} />
-        <StatCard label="Revenue (30d)" value={analyticsOverview.revenue.value} delta={analyticsOverview.revenue.delta} trend={analyticsOverview.revenue.trend} />
+        <StatCard label="Subscribers" value={connected ? formatCount(youtube!.subscriber_count ?? 0) : "—"} />
+        <StatCard label="Views (30d)" value={connected && analytics ? formatCount(analytics.views_30d) : "—"} />
+        <StatCard
+          label="Watch time (hrs, 30d)"
+          value={connected && analytics ? formatCount(Math.round(analytics.watch_time_minutes_30d / 60)) : "—"}
+        />
+        <StatCard label="Revenue (30d)" value={revenueTotal !== null ? `$${revenueTotal.toLocaleString()}` : "—"} />
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -81,22 +102,38 @@ export default function DashboardOverview() {
 
         <Card>
           <CardHeader>
-            <h2 className="font-semibold text-zinc-900 dark:text-white">Best upload times</h2>
+            <h2 className="font-semibold text-zinc-900 dark:text-white">Your YouTube channel</h2>
           </CardHeader>
           <CardBody>
-            <div className="flex items-end justify-between gap-1.5">
-              {uploadSchedule.map((d) => (
-                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
-                  <div className="flex h-24 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800">
-                    <div
-                      className="w-full rounded-md bg-brand-500"
-                      style={{ height: `${d.score}%` }}
-                    />
+            {connected ? (
+              <div className="flex flex-col items-center gap-3 py-4 text-center">
+                {youtube!.thumbnail_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={youtube!.thumbnail_url} alt="" className="h-14 w-14 rounded-full" />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400">
+                    <Youtube className="h-6 w-6" />
                   </div>
-                  <span className="text-xs text-zinc-400">{d.day}</span>
-                </div>
-              ))}
-            </div>
+                )}
+                <p className="text-sm font-medium text-zinc-900 dark:text-white">{youtube!.channel_title}</p>
+                <p className="text-xs text-zinc-400">
+                  {formatCount(youtube!.subscriber_count ?? 0)} subscribers · {formatCount(youtube!.video_count ?? 0)} videos
+                </p>
+                <Link href="/dashboard/publishing" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+                  Manage on Publishing Hub →
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <Youtube className="h-8 w-8 text-zinc-300 dark:text-zinc-700" />
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  Connect your YouTube channel to see real subscriber, view and watch-time stats here.
+                </p>
+                <Link href="/dashboard/publishing" className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+                  <Link2 className="h-3.5 w-3.5" /> Connect on Publishing Hub
+                </Link>
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>
