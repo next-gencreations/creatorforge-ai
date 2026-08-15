@@ -1,59 +1,112 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Youtube, Link2 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { analyticsOverview, uploadSchedule } from "@/lib/mock-data";
+import { api, type YouTubeStatus, type YouTubeAnalytics, type DailyViews } from "@/lib/api";
+
+function formatCount(n: number) {
+  return n.toLocaleString();
+}
 
 export default function AnalyticsPage() {
+  const [youtube, setYoutube] = useState<YouTubeStatus | null>(null);
+  const [analytics, setAnalytics] = useState<YouTubeAnalytics | null>(null);
+  const [dailyViews, setDailyViews] = useState<DailyViews[] | null>(null);
+  const [revenueTotal, setRevenueTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    api.getRevenueSummary().then((s) => setRevenueTotal(s.total)).catch(() => setRevenueTotal(0));
+    api
+      .getYouTubeStatus()
+      .then((status) => {
+        setYoutube(status);
+        if (status.connected) {
+          api.getYouTubeAnalytics().then(setAnalytics).catch(() => setAnalytics(null));
+          api.getYouTubeDailyAnalytics().then((d) => setDailyViews(d.days)).catch(() => setDailyViews(null));
+        }
+      })
+      .catch(() =>
+        setYoutube({ connected: false, channel_id: null, channel_title: null, thumbnail_url: null, subscriber_count: null, view_count: null, video_count: null })
+      );
+  }, []);
+
+  const connected = youtube?.connected ?? false;
+  const maxViews = dailyViews ? Math.max(1, ...dailyViews.map((d) => d.views)) : 1;
+
   return (
     <div>
-      <PageHeader title="Analytics" description="Views, watch time, revenue and audience behaviour in one place." />
+      <PageHeader title="Analytics" description="Views, watch time and revenue, pulled from your real connected channel." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Views (30d)" value={analyticsOverview.views.value} delta={analyticsOverview.views.delta} trend={analyticsOverview.views.trend} />
-        <StatCard label="Subscribers" value={analyticsOverview.subscribers.value} delta={analyticsOverview.subscribers.delta} trend={analyticsOverview.subscribers.trend} />
-        <StatCard label="Watch time (hrs)" value={analyticsOverview.watchTimeHours.value} delta={analyticsOverview.watchTimeHours.delta} trend={analyticsOverview.watchTimeHours.trend} />
-        <StatCard label="Revenue (30d)" value={analyticsOverview.revenue.value} delta={analyticsOverview.revenue.delta} trend={analyticsOverview.revenue.trend} />
+        <StatCard label="Subscribers" value={connected ? formatCount(youtube!.subscriber_count ?? 0) : "—"} />
+        <StatCard label="Views (30d)" value={connected && analytics ? formatCount(analytics.views_30d) : "—"} />
+        <StatCard
+          label="Watch time (hrs, 30d)"
+          value={connected && analytics ? formatCount(Math.round(analytics.watch_time_minutes_30d / 60)) : "—"}
+        />
+        <StatCard label="Revenue (30d)" value={revenueTotal !== null ? `$${revenueTotal.toLocaleString()}` : "—"} />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <h2 className="font-semibold text-zinc-900 dark:text-white">Audience activity by day</h2>
-          </CardHeader>
-          <CardBody>
-            <div className="flex items-end justify-between gap-2">
-              {uploadSchedule.map((d) => (
-                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
-                  <div className="flex h-32 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800">
-                    <div className="w-full rounded-md bg-brand-500" style={{ height: `${d.score}%` }} />
-                  </div>
-                  <span className="text-xs text-zinc-400">{d.day}</span>
+      {!connected && (
+        <Card className="mt-6">
+          <CardBody className="flex flex-col items-center gap-2 py-8 text-center">
+            <Youtube className="h-8 w-8 text-zinc-300 dark:text-zinc-700" />
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              Connect your YouTube channel to see real views, watch time and subscriber data here.
+            </p>
+            <Link href="/dashboard/publishing" className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+              <Link2 className="h-3.5 w-3.5" /> Connect on Publishing Hub
+            </Link>
+          </CardBody>
+        </Card>
+      )}
+
+      {connected && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <h2 className="font-semibold text-zinc-900 dark:text-white">Views by day (last 7 days)</h2>
+            </CardHeader>
+            <CardBody>
+              {dailyViews === null || dailyViews.length === 0 ? (
+                <p className="py-8 text-center text-sm text-zinc-400">No view data yet.</p>
+              ) : (
+                <div className="flex items-end justify-between gap-2">
+                  {dailyViews.map((d) => (
+                    <div key={d.date} className="flex flex-1 flex-col items-center gap-1.5">
+                      <div className="flex h-32 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800">
+                        <div
+                          className="w-full rounded-md bg-brand-500"
+                          style={{ height: `${Math.max(4, (d.views / maxViews) * 100)}%` }}
+                          title={`${d.views} views`}
+                        />
+                      </div>
+                      <span className="text-xs text-zinc-400">
+                        {new Date(d.date).toLocaleDateString(undefined, { weekday: "short" })}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
-            <h2 className="font-semibold text-zinc-900 dark:text-white">Key metrics</h2>
-          </CardHeader>
-          <CardBody className="grid grid-cols-2 gap-4 text-sm">
-            {[
-              ["CPM", "$8.42"],
-              ["RPM", "$4.10"],
-              ["Avg. retention", "58%"],
-              ["Engagement rate", "6.7%"],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <p className="text-zinc-400">{label}</p>
-                <p className="text-lg font-semibold text-zinc-900 dark:text-white">{value}</p>
-              </div>
-            ))}
-          </CardBody>
-        </Card>
-      </div>
+              )}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader>
+              <h2 className="font-semibold text-zinc-900 dark:text-white">Key metrics</h2>
+            </CardHeader>
+            <CardBody className="flex flex-col items-center gap-2 py-8 text-center">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                CPM, RPM, average retention and engagement rate require YouTube&apos;s monetary analytics scopes,
+                which aren&apos;t wired up in this pass — not shown rather than estimated.
+              </p>
+            </CardBody>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

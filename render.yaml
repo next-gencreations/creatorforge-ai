@@ -20,6 +20,8 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         value: '["https://creatorforge-frontend.onrender.com"]'
+      - key: FRONTEND_URL
+        value: https://creatorforge-frontend.onrender.com
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL
@@ -28,6 +30,14 @@ services:
         sync: false
       - key: ELEVENLABS_MODEL
         value: eleven_multilingual_v2
+      - key: YOUTUBE_CLIENT_ID
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_REDIRECT_URI
+        value: https://creatorforge-backend.onrender.com/oauth/youtube/callback
+      - key: OAUTH_ENCRYPTION_KEY
+        generateValue: true
     # Note: no persistent disk on the free plan — Cloud Storage/Audio Studio
     # uploads live on ephemeral local disk and are lost on redeploy/restart.
     # Upgrade this service's plan and add a `disk:` block to persist them.

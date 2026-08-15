@@ -26,6 +26,14 @@ The AI Script Assistant, the AI Thumbnail Creator's CTR analysis, the AI SEO Eng
 
 The AI Audio Studio's voiceover generator uses [ElevenLabs](https://elevenlabs.io) instead — sign up, grab an API key from your account settings, and set `ELEVENLABS_API_KEY` in `backend/.env`. Without it, voiceover generation returns a 503.
 
+Real YouTube login (from the Publishing Hub) needs a Google OAuth 2.0 Client ID:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create (or pick) a project and enable the **YouTube Data API v3** and **YouTube Analytics API**.
+2. Create an **OAuth 2.0 Client ID** (type: Web application) and add `http://localhost:8000/oauth/youtube/callback` as an Authorized redirect URI.
+3. Set `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` in `backend/.env`, and set `OAUTH_ENCRYPTION_KEY` to any long random string (it encrypts stored tokens at rest).
+
+Without those, connecting a YouTube channel returns a 503; everything else still works.
+
 ### 2. Frontend
 
 ```bash
@@ -41,8 +49,9 @@ Visit `http://localhost:3000`, sign up, and you'll land in the dashboard.
 A [`render.yaml`](render.yaml) blueprint is included for deploying to [Render](https://render.com): Postgres, the FastAPI backend (built from `backend/Dockerfile`), and the Next.js frontend, all in one go.
 
 1. On the Render dashboard, choose **New → Blueprint** and point it at this repo/branch.
-2. Render provisions all three services and prompts you for the two secret env vars it won't auto-fill: `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY`.
-3. Once deployed, the frontend is reachable at `https://creatorforge-frontend.onrender.com` (the backend URL is wired in via `NEXT_PUBLIC_API_URL`, and `CORS_ORIGINS` is pre-set to allow it).
+2. Render provisions all three services and prompts you for the secret env vars it won't auto-fill: `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `YOUTUBE_CLIENT_ID`, and `YOUTUBE_CLIENT_SECRET`.
+3. Once deployed, the frontend is reachable at `https://creatorforge-frontend.onrender.com` (the backend URL is wired in via `NEXT_PUBLIC_API_URL`, and `CORS_ORIGINS`/`FRONTEND_URL` are pre-set to match it).
+4. For YouTube login to work, add `https://creatorforge-backend.onrender.com/oauth/youtube/callback` as an Authorized redirect URI on your Google OAuth client — `render.yaml` already points `YOUTUBE_REDIRECT_URI` at it.
 
 Two free-tier caveats worth knowing: Render's free Postgres databases expire after 30 days, and free web services don't support persistent disks — so Cloud Storage/Audio Studio uploads live on ephemeral local disk and are lost on redeploy or restart. To persist them, upgrade the backend service's plan and add a `disk:` block back into `render.yaml`.
 
@@ -58,8 +67,8 @@ Two free-tier caveats worth knowing: Render's free Postgres databases expire aft
 | AI SEO Engine | Live metadata generation (Claude API — title/description/tags/hashtags/chapters/keywords); no live trends or ranking data |
 | AI Caption Generator | Live (Claude API) — transcript to timed, translatable caption cues + .srt export; no audio/video transcription |
 | AI Clip Generator | Live (Claude API) — transcript to ranked, quotable clip candidates + platform captions; no audio/video analysis |
-| AI Publishing Hub | Live format optimization (Claude API) — one piece of content adapted per platform; no real OAuth/upload/scheduling yet |
-| Creator Dashboard / Analytics | UI shell, mock data |
+| AI Publishing Hub | Live format optimization (Claude API), plus real YouTube login (Google OAuth) with live channel stats and real video publishing from Cloud Storage; other platforms still show "OAuth not yet available" |
+| Creator Dashboard / Analytics | Live real YouTube subscriber/view/watch-time stats and real Revenue Dashboard totals once a channel is connected; honest "connect your channel" prompt when it isn't — no fabricated numbers |
 | AI Growth Coach | Live (Claude API) — tailored content ideas, priorities and diagnosis from what you tell it; no real analytics/trend data |
 | Brand Kit | UI shell, mock data |
 | AI Audio Studio | Live AI voiceover generation (ElevenLabs text-to-speech), saved as real files in Cloud Storage; intro music, background beds, sound effects, and podcast mastering not yet available |

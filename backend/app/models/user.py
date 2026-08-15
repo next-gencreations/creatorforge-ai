@@ -21,3 +21,6 @@ class User(Base):
     sponsors: Mapped[list["Sponsor"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     income_entries: Mapped[list["IncomeEntry"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     storage_files: Mapped[list["StorageFile"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+    youtube_connection: Mapped["YouTubeConnection | None"] = relationship(
+        back_populates="owner", cascade="all, delete-orphan", uselist=False
+    )

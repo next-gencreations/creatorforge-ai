@@ -1,23 +1,6 @@
 // Placeholder data for feature areas not yet backed by a live pipeline.
 // Replace with real API-driven data as each service comes online.
 
-export const analyticsOverview = {
-  views: { value: "482.3K", delta: "+12.4%", trend: "up" as const },
-  subscribers: { value: "18,204", delta: "+3.1%", trend: "up" as const },
-  watchTimeHours: { value: "36,910", delta: "+8.7%", trend: "up" as const },
-  revenue: { value: "$9,842", delta: "-2.3%", trend: "down" as const },
-};
-
-export const uploadSchedule = [
-  { day: "Mon", score: 62 },
-  { day: "Tue", score: 74 },
-  { day: "Wed", score: 88 },
-  { day: "Thu", score: 95 },
-  { day: "Fri", score: 81 },
-  { day: "Sat", score: 58 },
-  { day: "Sun", score: 47 },
-];
-
 export const scriptTemplates = [
   { id: 1, name: "Viral Hook Opener", description: "First 5 seconds designed to stop the scroll." },
   { id: 2, name: "Tutorial Structure", description: "Problem → demo → recap → CTA." },

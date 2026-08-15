@@ -227,6 +227,38 @@ export interface EditPlan {
   overall_notes: string;
 }
 
+export const PRIVACY_STATUSES = ["private", "unlisted", "public"] as const;
+
+export interface YouTubeStatus {
+  connected: boolean;
+  channel_id: string | null;
+  channel_title: string | null;
+  thumbnail_url: string | null;
+  subscriber_count: number | null;
+  view_count: number | null;
+  video_count: number | null;
+}
+
+export interface YouTubeAnalytics {
+  views_30d: number;
+  watch_time_minutes_30d: number;
+  subscribers_gained_30d: number;
+}
+
+export interface YouTubePublishResult {
+  video_id: string;
+  watch_url: string;
+}
+
+export interface DailyViews {
+  date: string;
+  views: number;
+}
+
+export interface YouTubeDailyAnalytics {
+  days: DailyViews[];
+}
+
 export const api = {
   register: (data: { email: string; password: string; full_name: string; channel_name?: string }) =>
     request<{ access_token: string; token_type: string }>("/auth/register", {
@@ -304,6 +336,13 @@ export const api = {
     request<EditPlan>("/editor/plan", { method: "POST", body: JSON.stringify(data) }),
   generateVoiceover: (data: { script: string; voice?: string }) =>
     request<StorageFile>("/audio/voiceover", { method: "POST", body: JSON.stringify(data) }),
+  getYouTubeAuthorizeUrl: () => request<{ authorize_url: string }>("/youtube/authorize"),
+  getYouTubeStatus: () => request<YouTubeStatus>("/youtube/status"),
+  disconnectYouTube: () => request<void>("/youtube/disconnect", { method: "DELETE" }),
+  getYouTubeAnalytics: () => request<YouTubeAnalytics>("/youtube/analytics"),
+  getYouTubeDailyAnalytics: () => request<YouTubeDailyAnalytics>("/youtube/analytics/daily"),
+  publishToYouTube: (data: { storage_file_id: number; title: string; description?: string; privacy_status?: string }) =>
+    request<YouTubePublishResult>("/youtube/publish", { method: "POST", body: JSON.stringify(data) }),
 };
 
 export { API_URL };

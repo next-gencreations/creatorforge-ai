@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 
 from app.services.audio import AudioConfigError, AudioProviderError
 from app.services.llm import LLMConfigError, LLMRefusalError
+from app.services.youtube import YouTubeAPIError, YouTubeConfigError
 
 
 def raise_for_llm_error(exc: Exception) -> None:
@@ -25,5 +26,13 @@ def raise_for_audio_error(exc: Exception) -> None:
     if isinstance(exc, AudioConfigError):
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
     if isinstance(exc, AudioProviderError):
+        raise HTTPException(exc.status_code, str(exc)) from exc
+    raise exc
+
+
+def raise_for_youtube_error(exc: Exception) -> None:
+    if isinstance(exc, YouTubeConfigError):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+    if isinstance(exc, YouTubeAPIError):
         raise HTTPException(exc.status_code, str(exc)) from exc
     raise exc
